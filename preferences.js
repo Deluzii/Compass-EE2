@@ -2,7 +2,7 @@
 (function(root){
 'use strict'
 const fresh={
- setupDone:false,build:'off',player:'',farm:'',guideHud:true,details:false,auto:true,autoUpdates:true,
+ setupDone:false,build:'off',player:'',farm:'',guideHud:true,details:false,auto:true,autoUpdates:true,liveUpdates:true,
  smart:false,broaden:false,marketAuto:false,routeGuide:false,campaignGuide:false,
  passiveGuide:false,passivePlus:false,passiveWheel:false,passiveDrag:false,
  lootMode:'off',lootScope:'map',searchPreset:'',searchHotkey:false

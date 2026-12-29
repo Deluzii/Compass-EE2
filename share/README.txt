@@ -68,15 +68,21 @@ Updates and removal
 Get the latest installer at
 https://github.com/Deluzii/Compass-EE2/releases/latest/download/Compass-EE2-Windows.zip
 
-Compass checks GitHub at startup and every six hours. The check sends no
-build, character or account details. Compass verifies the signed release
-information and downloaded package before applying an update. Normally
-only the small update package is needed. Runtime changes require the full
-download. No player needs to install either update ZIP by hand.
+Starting with v1.32.1, live notices let Compass check GitHub within seconds
+of a release. It also checks on startup, every 10 minutes while connected,
+and every 2 minutes when live notices are off or disconnected. Downloads
+come from GitHub. Compass verifies the release signature and package before
+showing a brief update notice. Most releases need only a small download.
 
-In Compass > Setup, check the current version, use Check now, or turn off
-automatic updates. Updates are enabled by default. When a release is ready,
-quit EE2 from its tray icon and give it a few seconds before reopening.
+Automatic updates and live notices are on by default in Compass > Setup.
+You can turn off live notices separately or disable all background checks.
+The public relay ntfy.sh sees your IP address and public release information.
+Compass sends it no build, account, character or device ID.
+See https://docs.ntfy.sh/privacy/ for details.
+
+On v1.32.0 use Setup > Check now once, or wait for the next startup or
+six-hour check. When a release is ready, quit EE2 from its tray icon and
+give it a few seconds before reopening. Your game can stay open.
 An EE2 application update takes priority and may defer Compass to the
 following exit. Players on versions before 1.32 need this installer once.
 

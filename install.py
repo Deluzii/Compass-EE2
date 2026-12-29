@@ -19,11 +19,12 @@ LOCAL = Path(os.environ['LOCALAPPDATA'])
 HOME = LOCAL/'Compass-EE2'
 APP = LOCAL/'Programs'/'Exiled Exchange 2'
 LIVE = APP/'resources'/'app.asar'
-VERSION = '1.32.0'
+VERSION = '1.32.1'
 MARK = 'compass/install.json'
 ASSETS = ['preload.cjs','main.cjs','advisor.js','loot.js','guide.js','ui.js','ui.css','guide.css','data.js',
           'passive.cjs','passive.js','passive.css','campaign.js','route.js','tree-view.cjs','sidebar.cjs',
-          'tree-button.cjs','tree-button.html','tree-button-preload.cjs','filter.cjs','preferences.js','updates.cjs']
+          'tree-button.cjs','tree-button.html','tree-button-preload.cjs','filter.cjs','preferences.js','updates.cjs',
+          'release-stream.cjs']
 WORKER = ['bridge.py','guide.py','character.py','reward_eval.py','reward_eval.lua','path_eval.py','path_eval.lua',
           'passive.py','tree_fit.py','install.py','exchange.json']
 ENGINE = ['engine.lua','host.lua','pob.py','vendor/_SimpleGraphic.def.lua','vendor/LICENSE.md',

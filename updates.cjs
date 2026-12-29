@@ -1,6 +1,7 @@
 'use strict'
 // The renderer can request a check. It cannot supply a URL, key, path or command.
 const crypto=require('node:crypto'),fs=require('node:fs'),https=require('node:https'),path=require('node:path')
+const {subscribe}=require('./release-stream.cjs')
 const REPO='Deluzii/Compass-EE2'
 const PUBLIC_KEY='MCowBQYDK2VwAyEAjpkX1vjvwFaVTqP3YieuAOukJIXQT7nH8E+9k9j2KGo='
 const BASE='https://github.com/'+REPO+'/releases/'
@@ -56,11 +57,63 @@ function download(uri,limit,redirects=4){
    req.on('error',reject)
  })
 }
-function create({home,version,runtime,notify,get=download,publicKey=PUBLIC_KEY}){
+function create({home,version,runtime,notify,get=download,publicKey=PUBLIC_KEY,
+                 listen=subscribe,onSignal=()=>{},schedule=setTimeout}){
  const dir=path.join(home,'updates')
- let enabled,queued=null,busy=false,timer,first,epoch=0
- let state={version,message:'Waiting for a release check.'}
- const tell=message=>{state={version,message};notify(state)}
+ let enabled,queued=null,busy=false,timer,first,epoch=0,closed=false,lastPoll=0
+ let streamOn=false,streamEpoch=0,stopStream,live='off'
+ let wake='',retries=0,retry,highest=version
+ let state={version,message:'Waiting for a release check.',live}
+ const tell=message=>{
+   const next={version,message,readyVersion:queued?.version||'',live}
+   if(state.message===message&&state.live===live&&state.readyVersion===next.readyVersion)return
+   state=next;notify(state)
+ }
+ function later(fn,delay){
+   const t=schedule(fn,delay)
+   t.unref?.()
+   return t
+ }
+ function poll(){
+   clearTimeout(timer)
+   if(!enabled||closed)return
+   const ms=(live==='connected'?10:2)*60000
+   // Reconnecting repeatedly must not keep pushing GitHub checks into the future.
+   const elapsed=Math.max(0,Date.now()-lastPoll)
+   timer=later(()=>{lastPoll=Date.now();poll();void check()},Math.max(0,ms-elapsed))
+ }
+ function connection(value){
+   if(live===value)return
+   live=value
+   poll()
+   tell(state.message)
+ }
+ function signal(message){
+   // The relay is public. A signed, new version can only trigger the usual
+   // GitHub check. No URL, file, command or displayed text comes from ntfy.
+   if(!streamOn||!enabled||closed)return
+   let info
+   try{info=verify(Buffer.from(message),publicKey)}catch{return}
+   if(!newer(info.version,highest))return
+   highest=wake=info.version
+   clearTimeout(retry)
+   retries=0
+   onSignal()
+   if(!busy)void check()
+ }
+ function reconcile(started){
+   if(!wake||closed||!streamOn||!enabled)return
+   if(!newer(wake,queued?.version||version)){
+     wake='';clearTimeout(retry);return
+   }
+   // A release may arrive during a request or before GitHub's latest URL
+   // catches up. Coalesce notifications and bound retries independently.
+   clearTimeout(retry)
+   if(started!==wake){retry=later(()=>void check(),0);return}
+   const delay=[5000,15000,45000][retries++]
+   if(delay)retry=later(()=>void check(),delay)
+   else wake=''
+ }
  function write(name,buf){
    fs.mkdirSync(dir,{recursive:true})
    const file=path.join(dir,name)
@@ -79,6 +132,7 @@ function create({home,version,runtime,notify,get=download,publicKey=PUBLIC_KEY})
  }
  function ready(asset){
    queued=asset
+   if(newer(asset.version,highest))highest=asset.version
    tell('v'+asset.version+' is ready. Quit EE2 from the tray to install it.')
  }
  function resume(){
@@ -92,11 +146,12 @@ function create({home,version,runtime,notify,get=download,publicKey=PUBLIC_KEY})
    }catch{} // A missing, outdated or partial download is never applied.
  }
  async function check(manual=false){
-   if(busy||(!manual&&!enabled))return state
+   if(closed||busy||(!manual&&!enabled))return state
    busy=true
-   const id=epoch
+   const id=epoch,started=wake
+   clearTimeout(first)
    try{
-     if(!queued)tell('Checking GitHub…')
+     if(!queued&&(manual||state.message==='Waiting for a release check.'))tell('Checking GitHub…')
      const bytes=await get(BASE+'latest/download/'+INDEX,16384)
      if(id!==epoch)return state
      const info=verify(bytes,publicKey)
@@ -119,22 +174,44 @@ function create({home,version,runtime,notify,get=download,publicKey=PUBLIC_KEY})
        if(queued&&cached(queued))ready(queued)
        else{queued=null;tell('Could not verify an update. Keeping this version.')}
      }
-   }finally{busy=false}
+   }finally{busy=false;reconcile(started)}
    return state
  }
- function configure(on){
-   if(enabled===on)return
-   enabled=on;epoch++
-   clearInterval(timer);clearTimeout(first)
-   if(!enabled){queued=null;tell('Automatic updates are off.');return}
-   resume()
-   first=setTimeout(()=>void check(),2500)
-   timer=setInterval(()=>void check(),6*60*60*1000)
-   first.unref();timer.unref()
+ function disconnect(){
+   streamOn=false;streamEpoch++
+   stopStream?.();stopStream=null
+   clearTimeout(retry);wake='';highest=queued?.version||version
+ }
+ function configure(on,push=false){
+   if(closed)return
+   const stream=on&&push
+   if(enabled===on&&streamOn===stream)return
+   if(enabled!==on){
+     enabled=on;epoch++
+     clearTimeout(timer);clearTimeout(first)
+     if(!enabled){
+       disconnect();queued=null;live='off'
+       tell('Automatic updates are off.');return
+     }
+     tell('Waiting for a release check.')
+     resume()
+     lastPoll=Date.now()
+     first=later(()=>void check(),2500)
+     poll()
+   }
+   if(streamOn===stream)return
+   disconnect()
+   if(!stream){connection('off');return}
+   streamOn=true
+   const generation=streamEpoch
+   connection('connecting')
+   stopStream=listen(message=>{if(streamEpoch===generation)signal(message)},
+                     status=>{if(streamEpoch===generation)connection(status)})
  }
  function close(){
-   epoch++
-   clearInterval(timer);clearTimeout(first)
+   closed=true;epoch++
+   disconnect()
+   clearTimeout(timer);clearTimeout(first)
    return enabled&&queued&&cached(queued)?queued:null
  }
  return {configure,check,close,state:()=>state}

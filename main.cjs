@@ -108,10 +108,12 @@ function attach(win,url,game,passThrough){
  let lastEdit=0
  const localOverlay=()=>!win.isDestroyed()&&win.webContents.getURL()===url
  const updates=require('./updates.cjs').create({home,runtime,version:require('./install.json').version,
+   onSignal:()=>status('releaseSignal'),
    notify:data=>{
      if(localOverlay())win.webContents.send('compass:update',data)
      if(data.message==='Up to date.')status('updatesCurrent')
-     if(data.message.includes('is ready.'))status('updateReady')
+     if(data.live==='connected')status('releaseConnected')
+     if(data.readyVersion)status('updateReady')
    }})
  app.once('will-quit',()=>{
    const job=updates.close()
@@ -192,7 +194,7 @@ function attach(win,url,game,passThrough){
    if(op==='load'||op==='save'){
      const result=preferences(op,args)
      const prefs=require('./preferences.js').load(op==='load'?result:args)
-     updates.configure(prefs.autoUpdates!==false)
+     updates.configure(prefs.autoUpdates!==false,prefs.liveUpdates!==false)
      if(op==='load'){sidebar.sync();syncVisibility()}
      releaseTree.enable(prefs.build!=='off'&&prefs.passiveGuide===true,prefs.campaignGuide===true||prefs.routeGuide===true,op==='load',
        prefs.passivePlus!==false,prefs.passiveWheel!==false,prefs.passiveDrag!==false)

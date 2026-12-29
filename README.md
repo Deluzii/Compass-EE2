@@ -27,7 +27,13 @@ Tested with English EE2 1.0.104 and Path of Building Community (PoE2) 0.28.1 on 
 
 ## Automatic updates
 
-Install version 1.32.0 or later once. Compass checks for a signed GitHub release on startup and every six hours. It verifies the release signature and the package digest, then queues the update for a normal EE2 exit. No forced restart. Quit from the tray, wait a few seconds, and reopen EE2. **Compass → Setup** shows the version, **Check now**, and an opt-out. Existing profiles keep their settings.
+Starting with v1.32.1, an open copy of Compass can hear about a release within seconds of publication. A signed notice triggers a check on GitHub. Compass verifies the GitHub release signature and downloaded package, then briefly shows the ready version in the overlay. Keep playing for as long as you like. The update installs when you quit EE2 from the tray. Wait a few seconds and reopen EE2. Your settings carry over.
+
+**Compass → Setup** shows your version and connection status. Both automatic updates and live notices are on by default. You can turn off live notices separately. Compass checks GitHub on startup, every 10 minutes while connected, and every 2 minutes while disconnected or with live notices off. Turning off automatic updates stops both background checks and live notices. **Check now** still works.
+
+**Already on v1.32.0?** Use **Check now** once or wait for the next startup or six-hour check. Quit and reopen EE2 after the update is ready. Earlier versions need the current installer once.
+
+Live notices use one public [ntfy.sh channel](https://docs.ntfy.sh/privacy/). The relay sees the connection's IP address and public release information. Compass sends it no build, character, account or device ID. All update downloads come from GitHub.
 
 Builds, imports and logs stay on your PC. GitHub receives ordinary download requests for release metadata and packages. EE2 continues to handle its own network services. Trade links include the selected filters.
 

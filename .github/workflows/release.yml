@@ -29,7 +29,7 @@ jobs:
             node --check $file.FullName
             if ($LASTEXITCODE) {exit $LASTEXITCODE}
           }
-          foreach ($suite in @('checks','breach-test','sidebar-test','passive-test','updates-test')) {
+          foreach ($suite in @('checks','breach-test','sidebar-test','passive-test','updates-test','release-stream-test')) {
             node "$suite.cjs"
             if ($LASTEXITCODE) {exit $LASTEXITCODE}
           }
@@ -51,6 +51,12 @@ jobs:
           EE2_SIGNING_KEY: ${{ secrets.EE2_SIGNING_KEY }}
         run: node share/sign.cjs "$env:COMPASS_RELEASE_VERSION" "$env:COMPASS_OUTPUT"
       - name: Check uploaded assets and publish
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -I -B share/release.py publish
+      - name: Notify connected Compass installations
+        if: steps.publish.outputs.published == 'true'
+        timeout-minutes: 2
+        continue-on-error: true
+        run: node share/announce.cjs "$env:COMPASS_OUTPUT"

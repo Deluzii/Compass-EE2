@@ -13,6 +13,7 @@
 !/share/release.py
 !/share/upgrade_check.py
 !/share/sign.cjs
+!/share/announce.cjs
 !/engine/
 /engine/*
 !/engine/engine.lua
@@ -46,6 +47,8 @@
 !/preload.cjs
 !/main.cjs
 !/updates.cjs
+!/release-stream.cjs
+!/release-stream-test.cjs
 !/filter.cjs
 !/passive.cjs
 !/sidebar.cjs

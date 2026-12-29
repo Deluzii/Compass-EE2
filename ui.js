@@ -50,7 +50,12 @@ function views(A,F){
    (state.filterKey?notice(state.filterKey+' · Reload the current loot filter in PoE 2.','sea'):'')+
    `<div class="ce-label">Compass updates${state.release?' · v'+esc(state.release.version):''}</div>`+
    box('autoUpdates','Install signed GitHub updates when EE2 closes',p.autoUpdates!==false)+
-   notice(state.release?.message||'Checks at startup and every six hours.')+
+   (p.autoUpdates!==false?box('liveUpdates','Receive live release notices via ntfy.sh',p.liveUpdates!==false)+
+     (p.liveUpdates===false?notice('GitHub checks every 2 minutes.'):
+       notice((state.release?.live==='connected'?'Connected · GitHub fallback every 10 minutes.':
+          state.release?.live==='offline'?'Reconnecting · GitHub checks every 2 minutes.':'Connecting to live notices…')+
+          ' The relay sees your IP address. No build or account details are sent.')):'')+
+   notice(state.release?.message||'Checks GitHub at startup.',state.release?.readyVersion?'sea':'muted')+
    `<div class="ce-row">${btn('check-update','Check now')}</div>`+
    `<div class="ce-label">Campaign and passives</div>`+
    box('routeGuide','Show the campaign route during play',p.routeGuide)+
@@ -238,6 +243,27 @@ function safe(fn){try{return fn()}catch(ex){console.warn('Compass',ex.message)}}
 let guideHud,visible=true,game=true,focused=false,watchKey='',watching=false,rendered='',confirmed=false
 let campaignHud
 let filterNotice,filterKind,filterTimer,filterSince,filterLeft=0
+let updateNotice,updateTimer,announcedVersion=''
+function drawUpdateNotice(){
+ const v=state.release?.readyVersion
+ const root=document.getElementById('overlay-window')
+ const canShow=v&&state.prefs.autoUpdates!==false&&root&&visible&&game&&!focused&&!state.open&&
+   !state.passiveShown&&!state.compassHidden&&!filterLeft&&!document.querySelector('#price-window')?.getClientRects().length
+ if(!canShow||updateNotice?.dataset.version!==v){
+   updateNotice?.remove()
+   updateNotice=null
+   clearTimeout(updateTimer)
+ }
+ if(!canShow||v===announcedVersion)return
+ announcedVersion=v
+ updateNotice=document.createElement('aside')
+ updateNotice.id='ce-update-notice'
+ updateNotice.dataset.version=v
+ updateNotice.setAttribute('role','status')
+ updateNotice.textContent='Compass v'+v+' ready · Installs when EE2 closes'
+ root.appendChild(updateNotice)
+ updateTimer=setTimeout(()=>{updateNotice?.remove();updateNotice=null},8500)
+}
 function filterKey(){
  return config()?.commands?.find(c=>c.text==='/reloaditemfilter'&&c.send&&c.hotkey)?.hotkey||''
 }
@@ -251,6 +277,7 @@ function filterEvent(kind){
  state.filterPending=kind==='updated'
  filterLeft=state.filterPending?12000:kind==='sent'?1900:0
  drawFilterNotice()
+ drawUpdateNotice()
  if(state.open&&state.tab==='Loot')paint()
 }
 function drawFilterNotice(){
@@ -290,11 +317,13 @@ function drawFilterNotice(){
      filterTimer=null
      filterNotice?.remove()
      filterNotice=null
+     drawUpdateNotice()
    },filterLeft)
  }
 }
 function drawGuide(){
  drawFilterNotice()
+ drawUpdateNotice()
  drawBuildGuide()
  const show=visible&&game&&!focused&&!state.open&&!state.passiveShown&&state.prefs.campaignGuide!==false&&
    !document.querySelector('#price-window')?.getClientRects().length
@@ -848,8 +877,10 @@ function controls() {
  return true
 }
 function updateStatus(data){
- if(!data||data.message===state.release?.message&&data.version===state.release?.version)return
+ if(!data||data.message===state.release?.message&&data.version===state.release?.version&&
+    data.readyVersion===state.release?.readyVersion&&data.live===state.release?.live)return
  state.release=data
+ drawUpdateNotice()
  if(state.open&&state.tab==='Setup')paint()
 }
 async function init(){

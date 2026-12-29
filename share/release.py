@@ -43,7 +43,12 @@ def publish():
 Extract the ZIP, quit EE2 from its tray icon, run **Install.cmd** and reopen EE2.
 Open **Shift + Space → Compass → Setup**. Path of Building 2 is optional.
 
-Existing installations with signed updates enabled install this release on EE2 exit.
+On v1.32.0 or newer, choose **Setup → Check now**. With automatic updates enabled,
+quit EE2 from the tray when the download is ready, wait a few seconds and reopen it.
+Starting with v1.32.1, live notices are on by default. The [ntfy.sh relay](https://docs.ntfy.sh/privacy/)
+sees your IP address and public release information. You can turn live notices off
+in Setup and keep automatic GitHub checks.
+
 The small update ZIP and release JSON are for the automatic updater.
 
 [Installation guide](https://github.com/{REPO}/blob/{commit}/share/README.txt)
@@ -61,6 +66,9 @@ Installer SHA-256 · `{meta['files'][OUTPUT.name]['sha256']}`'''
     install.check(head()==commit,'A newer main commit arrived. Leaving this release as a draft.')
     gh('release','edit',tag,*args,'--draft=false','--latest')
     print(gh('release','view',tag,*args,'--json','url','--jq','.url'))
+    if os.getenv('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:
+            out.write('published=true\n')
 
 if __name__=='__main__':
     if sys.argv[1:]==['version']:print(version())
