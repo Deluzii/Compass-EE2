@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Compass passive path</title>
+<style>
+  html,body { margin:0; width:100%; height:100%; overflow:hidden; background:transparent }
+  button {
+    display:flex; align-items:center; justify-content:center; gap:4px;
+    box-sizing:border-box; width:100%; height:100%; padding:0;
+    font:600 12px/1 "Segoe UI",sans-serif; cursor:pointer; user-select:none;
+    color:#bcf8eb; background:#10282b; border:1px solid #55a795; border-radius:5px
+  }
+  button:hover { background:#164642; border-color:#9effe4 }
+  button[aria-pressed=true] { background:#80e6d2; color:#09232a; border-color:#ddfff4 }
+  button[aria-pressed=true]:hover { background:#acffeb }
+  svg { width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:1.6 }
+  [aria-pressed=false] .one,[aria-pressed=true] .many { display:none }
+</style>
+<button type="button" aria-label="Show endgame PoB tree" aria-pressed="false" title="Show the endgame PoB tree">
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <g class="many"><path d="M5 11 9 5m2 1 1 4"/><circle cx="4" cy="12" r="2.25"/><circle cx="10" cy="3.5" r="2.25"/><circle cx="12.5" cy="12" r="2.25"/></g>
+    <g class="one"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/></g>
+  </svg>
+  <span class="many">All</span><span class="one">Next</span>
+</button>
+</html>

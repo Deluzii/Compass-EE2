@@ -1,0 +1,56 @@
+name: Publish Compass EE2
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: compass-ee2-stable
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'Deluzii/Compass-EE2' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    environment: stable
+    env:
+      COMPASS_OUTPUT: ${{ github.workspace }}\dist
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Test the overlay and updater
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          foreach ($file in (Get-ChildItem -File -Path *.js,*.cjs,share/*.cjs)) {
+            node --check $file.FullName
+            if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          }
+          foreach ($suite in @('checks','breach-test','sidebar-test','passive-test','updates-test')) {
+            node "$suite.cjs"
+            if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          }
+          python -I -B -m compileall -q .
+      - name: Choose the next patch version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = python -I -B share/release.py version
+          if ($LASTEXITCODE -or $v -notmatch '^\d+\.\d+\.\d+$') {throw 'Could not determine version'}
+          "COMPASS_RELEASE_VERSION=$v" >> $env:GITHUB_ENV
+      - name: Compile Windows helper
+        run: python -B compile_reader.py --package
+      - name: Build installer and incremental update
+        run: python -I -B share/build.py --fetch
+      - name: Sign and verify the package hashes
+        env:
+          EE2_SIGNING_KEY: ${{ secrets.EE2_SIGNING_KEY }}
+        run: node share/sign.cjs "$env:COMPASS_RELEASE_VERSION" "$env:COMPASS_OUTPUT"
+      - name: Check uploaded assets and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -I -B share/release.py publish

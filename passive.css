@@ -1,0 +1,47 @@
+#ce-tree-message {
+  position:absolute; top:7%; left:50%; transform:translateX(-50%); z-index:2147483626;
+  pointer-events:none !important; user-select:none; background:#0a171bf5; color:#fff1ca;
+  border:1px solid #90815e; border-radius:5px; padding:5px 12px; box-shadow:0 2px 9px #000a;
+  font:600 14px/1.35 "Segoe UI",sans-serif; text-align:center; max-width:64%;
+}
+#ce-passive, #ce-passive * {
+  box-sizing:border-box;
+  pointer-events:none !important;
+  user-select:none !important;
+}
+#ce-passive {
+  position:absolute; inset:0; z-index:2147483625; overflow:hidden;
+  font:14px/1.35 "Segoe UI",sans-serif; color:#f1f5f5; text-align:left;
+}
+#ce-passive .cp-ring[hidden] { display:none !important }
+#ce-passive .cp-route {
+  position:absolute; inset:0; width:100%; height:100%; overflow:hidden;
+  fill:none; stroke-linecap:round; filter:drop-shadow(0 1px 1px #000d)
+}
+#ce-passive .cp-route :is(line,circle) { vector-effect:non-scaling-stroke }
+#ce-passive .cp-route .cp-plan { stroke:#59dfea; stroke-width:1.8; opacity:.93 }
+#ce-passive .cp-route line.cp-plan { stroke-dasharray:5 4; stroke-width:2; opacity:.83 }
+#ce-passive .cp-route .cp-taken { stroke:#ffc977; stroke-width:1.5; opacity:.68 }
+#ce-passive .cp-route line.cp-taken { opacity:.46 }
+#ce-passive .cp-ring {
+  display:block; position:absolute; transform:translate(-50%,-50%); border-radius:50%;
+  border:2px solid #fff4ca;
+  box-shadow:0 0 0 2px #113733,0 0 0 3px #62f7d6,0 0 14px 3px #63ffda7d,inset 0 0 5px #ffc96f91;
+}
+#ce-passive .cp-note {
+  display:block; width:max-content; max-width:min(240px,42vw);
+  position:absolute; padding:5px 10px; margin:0;
+  background:linear-gradient(115deg,#102726fa,#0a121afb); color:#ffedbd;
+  border:1px solid #a48d5d; border-radius:5px;
+  font:600 clamp(14px,.9vw,17px)/1.25 "Segoe UI",sans-serif;letter-spacing:.2px;
+  box-shadow:0 2px 9px #000c;
+}
+#ce-passive .cp-note.cp-right::before, #ce-passive .cp-note.cp-left::before {
+  content:""; position:absolute; right:100%; top:var(--cp-anchor);
+  width:15px; height:1px; background:#ffdf98; box-shadow:0 1px 2px #000;
+}
+#ce-passive .cp-note.cp-left::before {right:auto;left:100%}
+.cg-route {display:flex;gap:10px;align-items:baseline;padding:4px 8px;color:#dbe4ea}
+.cg-route b {min-width:28px;text-align:right;font-variant-numeric:tabular-nums;color:#9eb2c0}
+.cg-route.cg-last {background:#16413e;color:#94f5d4;border-left:2px solid #8ee4d1}
+.cg-route.cg-goal {color:#ffdda1}
