@@ -42,6 +42,8 @@ assert live.read_bytes()==prior
 install.upgrade(version,stamp,size)
 assert not pending.exists() and live.read_bytes()!=prior
 assert json.loads(install.Archive(live.read_bytes()).read(install.MARK))['version']==version
+for asset in ('high-endgame.cjs','Compass High Endgame Local.filter'):
+    assert install.Archive(live.read_bytes()).read('compass/'+asset)==(home/asset).read_bytes()
 assert json.loads(settings.read_bytes())['favorite']=='kept'
 assert json.loads((home/'runtime.json').read_bytes())['python']==sys.executable
 install.apply(live,home,home,True)

@@ -43,7 +43,18 @@ def publish():
 Extract the ZIP, quit EE2 from its tray icon, run **Install.cmd** and reopen EE2.
 Open **Shift + Space → Compass → Setup**. Path of Building 2 is optional.
 
-On v1.32.0 or newer, choose **Setup → Check now**. With automatic updates enabled,
+**A smaller Compass** · Setup groups related settings. Stash puts your favorite
+first and shows one category at a time. The guide takes up less screen space.
+Loot settings, stage notes and older profit entries open when you need them.
+
+**High Endgame Local is off by default.** To use it for T15+ trade maps, turn
+it on in **Compass → Setup** and select **Compass High Endgame Local** once in
+PoE 2 under **Options → Game → Item Filter**. EE2 prices update the 1-chaos
+stack cutoff while EE2 runs. Changes apply at the next filter load. Reload
+manually for immediate changes. Your current filter selection stays intact.
+
+On v1.32.x, choose **Setup → Check now**. In v1.33.0, open **Setup → Updates**.
+With automatic updates enabled,
 quit EE2 from the tray when the download is ready, wait a few seconds and reopen it.
 Starting with v1.32.1, live notices are on by default. The [ntfy.sh relay](https://docs.ntfy.sh/privacy/)
 sees your IP address and public release information. You can turn live notices off

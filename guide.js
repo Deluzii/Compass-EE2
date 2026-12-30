@@ -330,7 +330,7 @@ function checks(g,player){
  count('Notables',player.passives&&Object.values(player.passives))
  return {issues,ahead,totals}
 }
-function views({esc,btn,notice,field}){
+function views({esc,btn,notice,field,section}){
  const fmt=v=>typeof v==='number'?v.toLocaleString('en-US',{maximumFractionDigits:2}):'—'
  const art=(name,base)=>{
    const img=root.CompassIcons?.[name]||root.CompassIcons?.[base]
@@ -483,9 +483,7 @@ function views({esc,btn,notice,field}){
    const gap=p.player?.verified&&!p.player.older?checks(g,p.player)?.issues.find(v=>v[2]!=='Passives'):null
    const aim=stage.gear.find(t=>unique(t)&&(!g.observed||t.level<=g.observed.level))
    const unlock=levelFocus(levelPlan(p),state.areaLevel)
-   return heading(g,state.source)+`<div class="cg-title"><span class="cg-art">${art(p.skill)}</span><div>
-       <small>${esc(g.synced?stage.label:state.source.title)}</small><strong>${esc(p.skill)}</strong></div></div>`+
-     track(g)+
+   return `<div class="cg-focus"><strong>${esc(p.skill)}</strong><span>${esc(lvl(g.observed?.level||stage.level))}</span></div>`+
      (gap?row(gap[2]==='Gear'?'Missing':gap[0],gap[1]):passive?row(passive.asc?'Trial':'Passive',passive.name):!next&&aim?row(aim.slot,aim.name):'')+
      (next?row('Next passive',passiveLabel(next)):'')+
      (unlock?row(unlock.title,unlock.text):goal?row('At '+lvl(goal.level),goal.name):row(p.damageLabel||'PoB DPS',fmt(p.metrics.dps)))
@@ -515,10 +513,10 @@ function views({esc,btn,notice,field}){
    const summary=preview?stageChecks(g,player):checks(g,player)
    const unlock=!preview&&tab==='Overview'&&levelFocus(levelPlan(p),state.areaLevel)
    const head=preview?`<div class="cg-head"><span>Stage preview</span><b>${esc(lvl(stage.start)+(next?'–'+(next.start-1):'+'))}</b></div>`:heading(g,s)
-   const sum=`<section class="cg-panel"><div class="cg-banner${preview?' cg-preview':''}">${head}
-      <div class="cg-title"><span class="cg-art">${art(p.skill)}</span>
-      <div><small>${esc(s.title)}</small><strong>${esc(stage.label)}</strong></div></div>${track(g)}
-      <div class="cg-caps"><span>PoB · ${lvl(stage.level)} target</span><span>${esc(g.synced?'Stage '+(g.index+1)+' of '+g.stages.length:p.skill)}</span></div>
+   const sum=`<section class="cg-panel"><div class="cg-banner${preview?' cg-preview':''}">
+      <div class="cg-title" title="${esc(s.title)}"><span class="cg-art">${art(p.skill)}</span>
+      <div>${head}<strong>${esc(stage.label)}</strong></div></div>
+      <div class="cg-caps"><span>PoB · ${lvl(stage.level)} target</span>${track(g)}<span>${esc(g.synced?'Stage '+(g.index+1)+' of '+g.stages.length:p.skill)}</span></div>
       ${stageButtons(g,preview,state.stageLoading)}</div>`+
       (!preview&&!g.observed?notice('Showing saved gear. Waiting for a matching level-up in Client.txt.','warn'):'')+
       tabs+(unlock?btn('levels-'+(unlock.title.startsWith('Area')?'Supports':'Upcoming'),
@@ -574,8 +572,8 @@ function views({esc,btn,notice,field}){
        ${goal?row('Next · '+lvl(goal.level),goal.name):''}</section>`+
     (next?`<div class="ce-label">${esc(lvl(next.start)+' · '+next.label)}</div>`+
       next.gear.filter(t=>unique(t)&&!stage.gear.some(x=>x.name===t.name)).map(t=>dot(t.name,'cg-asc')).join(''):'')+
-    (g.notes?`<div class="ce-label">Stage notes</div><div class="cg-notes">${esc(g.notes)}</div>`:'')+
-    notice(preview?'Preview uses saved gear. Price checks follow your live stage.':'Stats use saved gear at the PoB checkpoint. Price checks compare items with that plan.')+'</section>'
+    (g.notes?section(state,'notes','Stage notes',s.title,`<div class="cg-notes">${esc(g.notes)}</div>`):'')+
+    (preview?notice('Preview uses saved gear. Price checks follow your live stage.'):'')+'</section>'
  }
  function verdict(m,profile){
    if(!m)return

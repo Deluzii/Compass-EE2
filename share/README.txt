@@ -17,8 +17,9 @@ No separate Python installation or developer tools are needed.
 
 Playing without a build
 
-  Stash     Open the stash in game first. Pick a search for the visible
-            tab. Set favorite search offers 19 presets or a custom line
+  Stash     Open the stash in game first. Run your favorite or pick a
+            search under Waystones, Tablets or Dump tab. Set favorite
+            search offers 19 presets or a custom line
             of up to 250 characters. F3 is optional. Existing EE2
             shortcuts take priority. The game handles the matching.
   Prices    Use your normal EE2 price check. Comparable listing searches
@@ -27,15 +28,40 @@ Playing without a build
   Profit    Use + Log on a price check or enter loot and costs directly.
             The filter reminder follows the active local .filter file.
             Configure /reloaditemfilter as an EE2 chat command if desired.
-            Compass does not supply a filter or a price-update schedule.
-  Display   F6 hides or shows Compass. Setup has campaign route and
-            permanent reward options. The game log provides area and
+  Display   F6 hides or shows Compass. Setup > On-screen guides has
+            route and reward options. The game log provides area and
             level hints. Visits alone cannot confirm quest completion.
+
+High Endgame local filter
+
+This optional filter is for T15+ trade maps. It hides most unidentified
+gear below Tier 5 and ordinary Waystones below T15. Leave it off for
+leveling. Turn on High Endgame Local in Compass > Setup. The switch
+starts off. Choose Compass High Endgame Local in the game's
+Options > Game > Item Filter and save. Your selection stays up to you.
+
+While EE2 is running, Compass uses its existing league prices. Priced
+currency stacks show at 1 chaos or more. This includes catalysts,
+splinters and Liquid Emotions. Omens are priced individually. Unpriced
+items, gear and uniques use the bundled rules from PoE2Filter.com.
+No browser or account login is needed. Match the EE2 and PoE 2 leagues.
+Setup shows the last price check. Missing or stale price data leaves
+the current file intact. The online subscription updates separately.
+
+Changes take effect the next time PoE 2 loads the filter. To refresh
+immediately use the reload icon or /reloaditemfilter in chat. You can
+bind the command to a key in EE2. Reminders start off. Compass never
+sends the reload command automatically.
+
+Turning the switch off leaves the file in Documents under My Games
+and Path of Exile 2. Edit a differently named copy for your own rules.
+Compass pauses if the managed file is edited. A previous version is
+kept at %LOCALAPPDATA%\Compass-EE2\high-endgame.previous.filter.
 
 Using your own plan
 
-Install Path of Building Community (PoE2) and save a build. Open Setup
-and choose Reload PoB & Atlas. Pin a named plan, or use Auto to match
+Install Path of Building Community (PoE2) and save a build. Open Setup >
+Build & Atlas and choose Reload PoB & Atlas. Pin a plan or use Auto to match
 the last class from the game log and fall back to the latest save.
 Select a different imported save or matching PoB import as the character
 to compare. Save changes in PoB to refresh Compass. The separate PoB
@@ -74,7 +100,7 @@ and every 2 minutes when live notices are off or disconnected. Downloads
 come from GitHub. Compass verifies the release signature and package before
 showing a brief update notice. Most releases need only a small download.
 
-Automatic updates and live notices are on by default in Compass > Setup.
+Automatic updates and live notices start on in Compass > Setup > Updates.
 You can turn off live notices separately or disable all background checks.
 The public relay ntfy.sh sees your IP address and public release information.
 Compass sends it no build, account, character or device ID.
@@ -87,7 +113,7 @@ An EE2 application update takes priority and may defer Compass to the
 following exit. Players on versions before 1.32 need this installer once.
 
 Setup verifies EE2's layout and stores a backup before replacing its
-app.asar file. No game files or PoB saves are modified. EE2 updates may
+app.asar file. Game binaries and PoB saves stay intact. EE2 updates may
 change compatibility. Compass tries to restore itself after a compatible
 EE2 update. If necessary, quit EE2 and rerun Install.cmd from this ZIP.
 Use only a package you trust. Keep the extracted folder for removal.

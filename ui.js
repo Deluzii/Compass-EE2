@@ -9,73 +9,100 @@ function views(A,F){
  const field=(name,options,value)=>`<select aria-label="${esc(name)}" data-setting="${name}">${options.map(([k,t])=>`<option value="${esc(k)}" ${value===k?'selected':''}>${esc(t)}</option>`).join('')}</select>`
  const notice=(text,c='muted')=>`<div class="ce-note ${c}">${esc(text)}</div>`
  const header=(text,action)=>`<div class="ce-line"><b>${esc(text)}</b>${action||''}</div>`
- const guide=globalThis.CompassGuide.views({esc,btn,notice,field})
+ const guide=globalThis.CompassGuide.views({esc,btn,notice,field,section})
  function fit(state){
    const c=state.current
    if(!c||c.item.isVeiled)return null
    return globalThis.CompassGuide.match(c.info,c.report?.profile||state.profile,c.report?.comparison)
  }
+ function section(state,id,title,value,body){
+   const open=state.expanded===id
+   return `<section class="ce-section"><button type="button" data-action="section-${id}" aria-expanded="${open}" aria-controls="ce-options-${id}">
+      <b>${esc(title)}</b><span class="ce-trunc">${esc(value)}</span><i aria-hidden="true"></i></button>
+      <div class="ce-options" id="ce-options-${id}" ${open?'':'hidden'}>${body}</div></section>`
+ }
+ function localFilter(state){
+   const p=state.prefs,s=state.localFilter||{}
+   const toggle=`<label class="ce-preset"><span><strong>High Endgame Local</strong>
+     <small>T15+ maps · Tier 5 gear · 1 chaos per stack</small></span>
+     <input type="checkbox" role="switch" data-setting="highEndgame" aria-label="Install and update Compass High Endgame Local" ${p.highEndgame?'checked':''}></label>`
+   if(!p.highEndgame)return '<div class="ce-filter">'+toggle+'</div>'
+   const errors={
+     conflict:'File already exists or was edited. Move your copy to a different name to resume.',
+     noGame:'Open PoE 2 once to create its settings folder.',
+     error:'Could not write the filter. Check access to the PoE 2 folder in Documents.',
+     partial:'Incomplete prices. Keeping the last rules.',
+     stale:'Waiting for fresh EE2 prices. Keeping the last rules.',
+     mismatch:'Match your EE2 league to the saved PoE 2 league to resume updates.'
+   }
+   const blocked=['conflict','noGame','error'].includes(s.phase)
+   const ready=s.phase==='ready'
+   const summary=ready?s.count+' priced · '+s.pricedFor+' · '+new Date(s.checked).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):
+     errors[s.phase]||(s.phase?'Installed · Waiting for EE2 prices.':'Preparing local filter…')
+   return '<div class="ce-filter">'+toggle+notice(summary,ready?'sea':errors[s.phase]?'warn':'muted')+
+     (blocked||!s.phase?'':(s.selected?'':notice('Select Compass High Endgame Local in Options → Game → Item Filter.','sea'))+
+       notice('Prices update in EE2. Rules apply on the next filter load.')+
+       box('filterReminders','Remind me when the rules change',p.filterReminders))+'</div>'
+ }
  function setup(state) {
-   const {prefs:p,profile:b,goal,sources,source}=state
+   const {prefs:p,profile:b,goal,sources,source,release:r}=state
    const plans=sources.filter(s=>!s.character||s.id===p.build)
    const missing=p.build&&p.build!=='off'&&!plans.some(s=>s.id===p.build)
-   const build=field('build',[['off','No build · use Compass without PoB'],['','Auto · match class, then latest save'],
+   const active=p.build!=='off'&&state.pobAvailable!==false
+   const intro=!p.setupDone
+   const build=field('build',[['off','No build'],['','Auto · match class, then latest save'],
      ...(missing?[[p.build,'Saved plan unavailable']]:[]),...plans.map(s=>[s.id,s.title+' · '+s.modified])],p.build)
    const farm=field('farm',[['','Follow saved Compass Atlas'],['none','No farming goal'],...F.goals.map(g=>[g.id,g.pool+' / '+g.goal])],p.farm)
-   const active=p.build!=='off'
-   const intro=!p.setupDone
-   const planStatus=state.pobAvailable===false?
-     notice('PoB 2 was not found. You can still use prices, stash searches and the profit tracker.'):
-     !plans.length?notice('Save a plan in PoB 2 and reload to see it here. A build is optional.'):
-     !active?notice(plans.length+' saved '+(plans.length===1?'plan':'plans')+' available on this PC.','sea'):
-     b?notice(source.title+' · L'+b.level+' '+(b.ascend||'')+' · '+b.skill,'sea')+
-        notice(fmt(b.metrics.dps)+' '+(b.damageLabel||'DPS')+' · '+fmt(b.metrics.ehp)+' EHP · '+b.metrics.fire+'/'+b.metrics.cold+'/'+b.metrics.lightning+'% elemental resists','sea')+
-        (b.metrics.spirit<0?notice('Saved build needs '+(-b.metrics.spirit)+' more Spirit.','warn'):''):
-        notice(state.error||'Loading the saved build…')
-   return (intro?`<div class="ce-welcome"><b>Welcome to Compass</b>${notice('Select a plan or start with stash searches and prices. You can change these settings anytime.')}</div>`:'')+
-   `<div class="ce-label">Path of Building 2</div>`+build+planStatus+
-   (active&&state.pobAvailable!==false?
-     `<div class="ce-label">Character to compare</div>`+
-     field('player',[['','Auto · use a matching PoB import'],['off','Off'],
-       ...sources.map(s=>[s.id,s.title+' · '+s.modified]),
-       ...(p.player&&p.player!=='off'&&!sources.some(s=>s.id===p.player)?[[p.player,'Save unavailable']]:[])],p.player||'')+
-     notice('Use a separate character import or XML save to see missing gear and gems. Selecting a plan pins it until you change it.')+
-     box('guideHud','Show the build guide during play',p.guideHud)+
-     box('auto','Compare compatible gear on price checks',p.auto):'')+
-   `<div class="ce-label">Atlas farming goal</div>`+farm+
-   (goal.rows.length?notice(goal.pool+' · '+goal.goal,'sea')+notice(goal.why):notice(goal.why))+
-   `<div class="ce-row">${btn('refresh','Reload PoB & Atlas')}${intro?btn('start-compass','Get started','key'):''}</div>`+
-   (intro?notice('Screen reading and F3 start off. Set a favorite in Stash to enable its shortcut.'):
-     notice('F6 · Hide or show Compass without changing your settings.','sea'))+
-   (state.filterKey?notice(state.filterKey+' · Reload the current loot filter in PoE 2.','sea'):'')+
-   `<div class="ce-label">Compass updates${state.release?' · v'+esc(state.release.version):''}</div>`+
-   box('autoUpdates','Install signed GitHub updates when EE2 closes',p.autoUpdates!==false)+
-   (p.autoUpdates!==false?box('liveUpdates','Receive live release notices via ntfy.sh',p.liveUpdates!==false)+
-     (p.liveUpdates===false?notice('GitHub checks every 2 minutes.'):
-       notice((state.release?.live==='connected'?'Connected · GitHub fallback every 10 minutes.':
-          state.release?.live==='offline'?'Reconnecting · GitHub checks every 2 minutes.':'Connecting to live notices…')+
-          ' The relay sees your IP address. No build or account details are sent.')):'')+
-   notice(state.release?.message||'Checks GitHub at startup.',state.release?.readyVersion?'sea':'muted')+
-   `<div class="ce-row">${btn('check-update','Check now')}</div>`+
-   `<div class="ce-label">Campaign and passives</div>`+
-   box('routeGuide','Show the campaign route during play',p.routeGuide)+
-   box('campaignGuide','Show permanent campaign rewards',p.campaignGuide)+
-   notice('Class, level and area come from English game log entries. Your last level can persist until the next level-up.')+
-   (active&&state.pobAvailable!==false?
-    box('passiveGuide','Highlight the next planned passive on P or F7',p.passiveGuide)+
-    (p.passiveGuide?
-      box('passivePlus','Also check when I click the passive + slot',p.passivePlus)+
-      box('passiveWheel','Realign after scrolling the passive tree',p.passiveWheel)+
-      box('passiveDrag','Realign after dragging the passive tree',p.passiveDrag)+
-      notice('Each enabled gesture can read one local game frame. Leave mouse options off for keyboard-only checks.'):''):'')+
-   `<div class="ce-label">Price checks</div>`+
-   box('details','Open Details on each price check',p.details)+
-   box('marketAuto','Automatically search comparable items',p.marketAuto)+
-   box('smart','Select key stats on rare gear and tablets',p.smart)+
-   box('broaden','Broaden once if a smart search finds fewer than 3 listings',p.broaden)+
-   (state.canTune?`<div class="ce-label">EE2 preferences</div>`+notice('Show all affix tiers, restore copied text, start with fewer filters and replace three obsolete Map Check defaults.')+
-   btn('tune',p.nativeBackup?'Restore previous EE2 settings':'Apply suggested settings'):'')+
-   notice('Only saved builds are read. No gear is equipped, sold or traded.')
+   const planStatus=state.pobAvailable===false?notice('PoB 2 was not found. You can play without a plan.'):
+     !plans.length?notice('Save a build in PoB 2 and reload to add it.'):
+     !active?'':b?notice(source.title+' · L'+b.level+' '+(b.ascend||'')+' · '+b.skill,'sea')+
+       (b.metrics.spirit<0?notice('Saved build needs '+(-b.metrics.spirit)+' more Spirit.','warn'):''):
+     notice(state.error||'Loading the saved build…')
+   const plan='<div class="ce-label">PoB build</div>'+build+planStatus+
+     (active?'<div class="ce-label">Compare character</div>'+
+       field('player',[['','Auto · matching import'],['off','Off'],...sources.map(s=>[s.id,s.title+' · '+s.modified]),
+         ...(p.player&&p.player!=='off'&&!sources.some(s=>s.id===p.player)?[[p.player,'Save unavailable']]:[])],p.player||'')+
+       notice('Use a separate PoB import to check gear and gems.'):'')+
+     '<div class="ce-label">Atlas goal</div>'+farm+
+     (goal.rows.length?notice(goal.pool+' · '+goal.goal,'sea')+notice(goal.why):'')+
+     '<div class="ce-row">'+btn('refresh','Reload PoB & Atlas')+(intro?btn('start-compass','Get started','key'):'')+'</div>'
+   const guides=(active?box('guideHud','Show build guide',p.guideHud):'')+
+     box('routeGuide','Show campaign route',p.routeGuide)+
+     box('campaignGuide','Show permanent rewards',p.campaignGuide)+
+     (active?box('passiveGuide','Highlight the next passive on P or F7',p.passiveGuide)+
+      (p.passiveGuide?box('passivePlus','Check on passive + click',p.passivePlus)+
+        box('passiveWheel','Realign after zooming',p.passiveWheel)+
+        box('passiveDrag','Realign after dragging',p.passiveDrag)+
+        notice('Each enabled gesture can read one local game frame.'):''):'')+
+     notice('Campaign tracking uses the English game log.')
+   const prices=(active?box('auto','Compare gear with my plan',p.auto):'')+
+     box('details','Open details on price checks',p.details)+
+     box('marketAuto','Find comparable items',p.marketAuto)+
+     box('smart','Select key gear and tablet stats',p.smart)+
+     box('broaden','Broaden smart searches below 3 listings',p.broaden)+
+     (state.canTune?'<div class="ce-label">EE2 preferences</div>'+
+       notice('Show affix tiers, restore copied text, start with fewer filters and replace three Map Check defaults.')+
+       btn('tune',p.nativeBackup?'Restore previous EE2 settings':'Apply suggested settings'):'')
+   const updates=box('autoUpdates','Install signed updates on EE2 exit',p.autoUpdates!==false)+
+     (p.autoUpdates!==false?box('liveUpdates','Live notices via ntfy.sh',p.liveUpdates!==false)+
+       (p.liveUpdates===false?notice('GitHub checks every 2 minutes.'):
+        notice((r?.live==='connected'?'Connected · GitHub fallback every 10 minutes.':
+           r?.live==='offline'?'Reconnecting · GitHub checks every 2 minutes.':'Connecting to live notices…')+
+           ' The relay sees your IP address. No build or account details are sent.')):'')+
+     notice(r?.message||'Checks GitHub at startup.',r?.readyVersion?'sea':'muted')+
+     '<div class="ce-row">'+btn('check-update','Check now')+'</div>'
+   const guideCount=[active&&p.guideHud,p.routeGuide,p.campaignGuide,active&&p.passiveGuide].filter(Boolean).length
+   const mode=[p.smart&&'Smart',p.marketAuto&&'Market',active&&p.auto&&'PoB'].filter(Boolean).join(' · ')
+   return (intro?header('Welcome to Compass','<span class="muted">Optional setup</span>')+plan:
+     section(state,'plan','Build & Atlas',active?source?.title||'Auto':goal.rows.length?goal.pool:'No build',plan))+
+     '<div class="ce-label">Loot filter</div>'+localFilter(state)+
+     '<div class="ce-label">Preferences</div>'+
+     section(state,'guides','On-screen guides',guideCount?guideCount+' on':'Off',guides)+
+     section(state,'prices','Price checks',mode||'Standard',prices)+
+     section(state,'updates','Updates',r?.readyVersion?'v'+r.readyVersion+' ready':p.autoUpdates===false?'Manual':r?.version?'v'+r.version:'Automatic',updates)+
+     (r?.readyVersion&&state.expanded!=='updates'?notice(r.message,'sea'):'')+
+     '<div class="ce-keys"><span><kbd>F6</kbd> Toggle Compass</span>'+
+       (state.filterKey?'<span><kbd>'+esc(state.filterKey)+'</kbd> · Reload filter</span>':p.highEndgame?'<span>/reloaditemfilter</span>':'')+'</div>'
  }
  function breach(state){
    const {key,text,name,original,enabled}=A.breachMaps
@@ -97,8 +124,7 @@ function views(A,F){
    return `<div class="ce-breach-slot">
      <button type="button" data-action="breach-maps" class="ce-breach" title="${esc(tip)}">
        <span><b>${esc(name)}</b>${key?`<kbd>${esc(key)}</kbd>`:''}</span>
-       ${original?`<small>25%+ monster effectiveness and one bonus</small>
-          <small>15% pack size · 30% item rarity · 25% monster rarity</small>`:
+       ${original?`<small>25%+ effectiveness and a pack or rarity bonus</small>`:
          `<small class="ce-search-preview">${esc(text)}</small>`}
      </button>
      ${btn('breach-edit','Edit search','','Edit your favorite stash search')}
@@ -107,27 +133,32 @@ function views(A,F){
  function stash(state) {
    const order=state.goal.rows.map(r=>r.base)
    const searches=F.searches.map(([n,q],id)=>({id,n,q,match:id>=3&&id<12&&order.some(base=>q.startsWith('"'+base.toLowerCase()+' tablet"'))}))
-   return header('Stash highlights',`<span class="sea">${esc(state.goal.pool)}</span>`)+
-     notice('Open your stash first. Each search highlights matches in the current tab.')+
-     breach(state)+
-     [['Waystones',0,3],[order.length?'Tablets · highlighted for your plan':'Tablets',3,12],['Dump tab',12,18]].map(([title,i,j])=>
-       `<div class="ce-label">${title}</div><div class="ce-grid">${searches.slice(i,j).sort((a,b)=>Number(b.match)-Number(a.match)).map(s=>btn('stash-'+s.id,s.n,s.match?'accent':'',s.q)).join('')}</div>`).join('')
+   if(state.breachDraft!==null)return breach(state)
+   const group=state.stashGroup??(order.length?1:0)
+   const groups=[['Waystones',0,3],['Tablets',3,12],['Dump tab',12,18]]
+   return header('Stash highlights','<span class="muted">Open tab only</span>')+breach(state)+
+     '<div class="ce-segments">'+groups.map(([title],k)=>btn('group-'+k,title,group===k?'active':'')).join('')+'</div>'+
+     (group===1&&order.length?notice('Highlighted for '+state.goal.pool,'sea'):'')+
+     groups.map(([,i,j],k)=>`<div class="ce-grid" ${group===k?'':'hidden'}>${searches.slice(i,j).sort((a,b)=>Number(b.match)-Number(a.match)).map(s=>btn('stash-'+s.id,s.n,s.match?'accent':'',s.q)).join('')}</div>`).join('')
  }
  function ledger(state){
    const session=state.prefs.session, totals=A.summary(session)
    const running=!!session.since
    const seconds=Math.floor(totals.elapsed/1000)
+   const history=entries=>entries.map(r=>`<div class="ce-line"><span class="ce-trunc">${esc(r.label)}</span><span class="${r.kind==='loot'?'good':'warn'}">${r.kind==='loot'?'+':'−'}${fmt(r.amount)} ${esc(r.currency)}</span></div>`).join('')
    const clock=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
    return header('Farm session',`<span class="sea">${clock}</span>`)+
     `<div class="ce-row">${btn('timer',running?'Pause':seconds?'Resume':'Start timer','key')}${btn('reset',state.confirm?'Confirm reset':'New session',state.confirm?'warn':'')}</div>`+
     (totals.rows.length?`<table><thead><tr><td>Value</td><td>Loot</td><td>Cost</td><td>Net</td><td>/ hour</td></tr></thead><tbody>${totals.rows.map(r=>`<tr><td>${esc(r.currency)}</td><td>${fmt(r.loot)}</td><td>${fmt(r.cost)}</td><td class="${tint(r.net)}">${sign(r.net)}</td><td>${r.rate==null?'—':fmt(r.rate)}</td></tr>`).join('')}</tbody></table>`:
-      notice('Start the timer, log your map investment and add loot from price checks.'))+
-    notice('Each currency stays separate. Hourly rates appear after 60 seconds. Listed loot is an estimate until sold.')+
-    `<div class="ce-label">Add a session entry</div><div class="ce-row"><input data-field="label" maxlength="64" placeholder="Map or item name" value="${esc(state.draft.label)}"></div>`+
+      notice('Log costs here or add loot from a price check.'))+
+    (totals.rows.length?notice('Estimated net per currency.'+(seconds<60?' Hourly rates start at 1 minute.':'')):'')+
+    `<div class="ce-label">New entry</div><div class="ce-row"><input data-field="label" maxlength="64" placeholder="Map or item name" value="${esc(state.draft.label)}"></div>`+
     `<div class="ce-row"><input data-field="amount" inputmode="decimal" placeholder="Total value" value="${esc(state.draft.amount)}"><input data-field="currency" maxlength="24" placeholder="Currency" value="${esc(state.draft.currency)}"></div>`+
     `<div class="ce-row">${btn('cost','+ Investment')}${btn('loot','+ Loot','key')}</div>`+
     (session.entries.length?header('Recent entries · '+session.entries.length,btn('undo','Undo last')):'')+
-    session.entries.slice(-7).reverse().map(r=>`<div class="ce-line"><span class="ce-trunc">${esc(r.label)}</span><span class="${r.kind==='loot'?'good':'warn'}">${r.kind==='loot'?'+':'−'}${fmt(r.amount)} ${esc(r.currency)}</span></div>`).join('')
+    history(session.entries.slice(-3).reverse())+
+    (session.entries.length>3?section(state,'history','Earlier entries',session.entries.length-3,
+      state.expanded==='history'?history(session.entries.slice(0,-3).reverse()):''):'')
  }
  function detail(state){
    const c=state.current
@@ -223,10 +254,10 @@ function marketView(c){
     (c.problem&&!c.open?notice(c.problem,'warn'):'')
  }
  function menu(state,trade){
-   return `<div class="ce-top"><span class="ce-logo">COMPASS</span><span class="ce-trunc">${esc(state.tab==='Build'?'Build guide':state.tab==='Stash'&&state.goal.rows.length?state.goal.goal:state.tab)}</span>${btn('close','×','','Close Compass')}</div>`+
+   return `<div class="ce-top"><i class="ce-north" aria-hidden="true"></i><span class="ce-logo">COMPASS</span><span class="ce-trunc">${esc(state.tab==='Stash'&&state.goal.rows.length?state.goal.goal:state.release?.version?'v'+state.release.version:'')}</span>${btn('close','×','','Close Compass')}</div>`+
    `<nav>${['Build','Stash','Loot','Profit','Setup'].map(k=>btn(k,k,state.tab===k?'active':'')).join('')}</nav><div class="ce-body">${state.tab==="Build"?guide.panel(state,trade):state.tab==='Loot'?state.loot?.panel()||notice('Loading currency reader…'):state.tab==='Profit'?ledger(state):state.tab==='Setup'?setup(state):stash(state)}</div>`
  }
- return {price,menu,notice,field,esc,btn,guide}
+ return {price,menu,notice,field,esc,btn,guide,section}
 }
 (function integrate(){
 'use strict'
@@ -745,6 +776,14 @@ function logEntry(kind){
 function click(id){
  const c=state.current,p=state.prefs,session=p.session
  if(id!=='reset')state.confirm=false
+ if(id.startsWith('section-')){
+   const key=id.slice(8)
+   state.expanded=state.expanded===key?null:key
+   paint()
+   menu.querySelector('[data-action="'+id+'"]')?.focus({preventScroll:true})
+   return
+ }
+ if(/^group-[0-2]$/.test(id)){state.stashGroup=Number(id.slice(-1));paint();return}
  if(id.startsWith('loot-'))return state.loot?.click(id)
  if(id.startsWith('book-')){
    if(globalThis.CompassCampaign?.togglePoint(state,id.slice(5))){persist();paint()}
@@ -759,7 +798,10 @@ function click(id){
  else if(id.startsWith('guide-')){state.guideTab=id.slice(6);state.bonusAct=0;state.routeAct=0;if(id==='guide-Levels')state.levelTab='Upcoming'}
  else if(/^route-[1-6]$/.test(id)){state.routeAct=Number(id.slice(-1))}
  else if(/^bonus-[1-6]$/.test(id)){state.bonusAct=Number(id.slice(-1))}
- else if(['Build','Stash','Loot','Profit','Setup'].includes(id)){state.tab=id;state.msg=''}
+ else if(['Build','Stash','Loot','Profit','Setup'].includes(id)){
+   state.expanded=id==='Setup'&&state.tab==='Build'&&!state.profile?.guide?'plan':null
+   state.tab=id;state.msg=''
+ }
  else if(id==='toggle'||id==='close'){
    state.open=id==='toggle'&&!state.open;state.msg=''
    state.breachDraft=null
@@ -852,6 +894,10 @@ function element(tag,cls){
    state.prefs[s]=e.target.type==='checkbox'?e.target.checked:e.target.value
    if(s==='farm')delete state.prefs.legacyGoal
    persist()
+   if(s==='highEndgame'){
+     state.localFilter=null
+     saveQueue.then(()=>state.loot?.filterChanged())
+   }
    if(s==='build'||s==='player'||s==='farm'){selectGoal();refresh()}
    if(s==='lootMode'||s==='lootScope')state.loot?.changed()
    paint()

@@ -126,8 +126,10 @@ function attach(win,url,game,passThrough){
      helper.on('error',()=>{});helper.unref()
    }catch{}
  })
+ const high=require('./high-endgame.cjs').create({home,documents:app.getPath('documents')})
  const filter=filterWatch=require('./filter.cjs').create({
    local:process.env.LOCALAPPDATA,documents:app.getPath('documents'),status,
+   quiet:high.quiet,
    send:result=>{
      if(!localOverlay())return false
      win.webContents.send('compass:filter',result)
@@ -194,6 +196,7 @@ function attach(win,url,game,passThrough){
    if(op==='load'||op==='save'){
      const result=preferences(op,args)
      const prefs=require('./preferences.js').load(op==='load'?result:args)
+     high.configure(prefs)
      updates.configure(prefs.autoUpdates!==false,prefs.liveUpdates!==false)
      if(op==='load'){sidebar.sync();syncVisibility()}
      releaseTree.enable(prefs.build!=='off'&&prefs.passiveGuide===true,prefs.campaignGuide===true||prefs.routeGuide===true,op==='load',
@@ -207,6 +210,7 @@ function attach(win,url,game,passThrough){
    if(op==='treeShown'){status('treeShown');return true}
    if(op==='treeButton'){button.position(compassHidden?null:args);return true}
    if(op==='marketReady'){status('marketReady');return true}
+   if(op==='highEndgame')return high.check(args)
    if(op==='spotted')return spotted(args)
    const player=args?.player??'',build=args?.build??''
    if(typeof player!=='string'||!/^(off|[0-9a-f]{24})?$/.test(player)||

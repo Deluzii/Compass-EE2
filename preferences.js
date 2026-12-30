@@ -5,7 +5,8 @@ const fresh={
  setupDone:false,build:'off',player:'',farm:'',guideHud:true,details:false,auto:true,autoUpdates:true,liveUpdates:true,
  smart:false,broaden:false,marketAuto:false,routeGuide:false,campaignGuide:false,
  passiveGuide:false,passivePlus:false,passiveWheel:false,passiveDrag:false,
- lootMode:'off',lootScope:'map',searchPreset:'',searchHotkey:false
+ lootMode:'off',lootScope:'map',searchPreset:'',searchHotkey:false,
+ highEndgame:false,filterReminders:false
 }
 function load(value){
  const saved=value&&typeof value==='object'&&!Array.isArray(value)?value:{}

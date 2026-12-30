@@ -126,6 +126,46 @@ function div(value){
  if(value>0&&value<0.001)return '<0.001'
  return String(Number(value.toFixed(3)))
 }
+// Reuse a successful EE2 price refresh even when OCR, PoB and the Loot tab
+// are off. Only the main process knows the destination and writes the file.
+function filterSync({state,bridge,paint,config}){
+ let running=false,next=0,seen,previousLeague,epoch=0
+ function reset(){
+   epoch++;next=0;seen=null;state.localFilter=null
+ }
+ async function tick(rates,now){
+   if(!state.prefs.highEndgame||!bridge.highEndgame||running)return
+   const cfg=config(),league=cfg?.leagueId
+   if(seen===rates&&league===previousLeague&&now<next)return
+   const run=epoch
+   running=true
+   next=now+60000;seen=rates;previousLeague=league
+   const current=()=>run===epoch&&state.prefs.highEndgame&&league===config()?.leagueId
+   try{
+     let result=await bridge.highEndgame()
+     if(!current())return
+     if(result.phase==='off'){next=0;return}
+     if(result.names&&result.league&&league&&result.league!==league){
+       result.phase='mismatch'
+     }else if(result.names&&rates&&rates.league===league&&cfg.realm==='pc-ggg'){
+       if(oldBook(rates,now))result.phase='stale'
+       else if(result.checked===rates.time&&result.pricedFor===league)result.phase='ready'
+       else result=await bridge.highEndgame({league,time:rates.time,realm:cfg.realm,
+         quotes:result.names.map(name=>unit(name,rates))})
+     }
+     if(!current())return
+     const {names,...info}=result
+     if(JSON.stringify(info)===JSON.stringify(state.localFilter))return
+     state.localFilter=info
+   }catch{
+     if(!current())return
+     state.localFilter={phase:'error'}
+   }finally{running=false}
+   if(state.open&&state.tab==='Setup')paint()
+ }
+ return {tick,reset}
+}
+function oldBook(rates,now){return now-rates.time>60*60000}
 function connect({state,bridge,paint,persist,host,config,view}){
  const seen=new Map(),p=state.prefs
  const {esc,btn,notice,field}=view
@@ -139,14 +179,16 @@ function connect({state,bridge,paint,persist,host,config,view}){
  }
  let element,status='',hidden=false,confirm=false,visible=false
  let nextInterest=Date.now()+15000,previous,wasStale=false,confirmed=false
+ const filter=filterSync({state,bridge,paint,config})
  function updatePrices(){
    const now=Date.now(),rates=market(config(),now),old=stale(rates,now)
    if(!confirmed&&rates?.price('Exalted Orb')){
      confirmed=true
      bridge.marketReady?.().catch(()=>{})
    }
-   // Register interest only while using Loot. EE2 owns the fetch and its cooldown.
-   if(now>=nextInterest&&(status==='reading'||(state.open&&state.tab==='Loot'))){
+   void filter.tick(rates,now)
+   // EE2 owns the fetch and its cooldown. The local filter needs no other feed.
+   if(now>=nextInterest&&(p.highEndgame||status==='reading'||(state.open&&state.tab==='Loot'))){
      nextInterest=now+10*60000
      requestPrices?.()
    }
@@ -176,14 +218,13 @@ function connect({state,bridge,paint,persist,host,config,view}){
        `<div class="loot-pace"><strong>${esc(div(hourly(run,rates)))} div/h</strong><time>${elapsed(run.ms)}</time></div>`+
        (missing?`<small>${missing} unpriced</small>`:'')+`</div>`
    }
-   const info=rates?`poe.ninja · ${rates.league} · ${stale(rates)?'Older prices, ':''}fetched ${new Date(rates.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`:
-     'Waiting for EE2 league prices. Only Divine Orbs count until quotes are available.'
+   const info=rates?`poe.ninja · ${rates.league} · ${stale(rates)?'Older prices · ':''}${new Date(rates.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`:
+     'Waiting for EE2 prices. Only Divines count for now.'
    const {map,total:session}=t.timing
    const earlier=total(t.total)-total(session.counts)
    return `<div class="loot-totals">${card('Map estimate',t.map,map)}${card('Session estimate',t.total,session)}</div>`+
      notice(info,!rates||stale(rates)?'warn':'muted')+
-     notice('Div/h uses active time in detected maps. The timer pauses in town, in Compass, during price checks and outside the game.'+
-       (earlier>0?` ${earlier} untimed items count only toward the estimates.`:''))
+     (earlier>0?notice(`${earlier} untimed items excluded from hourly rates.`):'')
  }
  function valueCell(name,qty,rates){
    const price=unit(name,rates)
@@ -205,7 +246,7 @@ function connect({state,bridge,paint,persist,host,config,view}){
  }
  function picker(names){
    const search=state.draft.lootQuery||'',items=choices(search,names)
-   return `<div class="ce-label">Correct current map</div><div class="loot-picker">`+
+   return `<div class="loot-picker">`+
      `<div class="ce-row"><input type="search" autocomplete="off" spellcheck="false" data-field="lootQuery" aria-label="Find exchange item" value="${esc(search)}" placeholder="Find an Omen, gem, rune or currency…"></div>`+
      `<div class="ce-row"><select aria-label="Exchange item to add" data-field="coin">${options(items)}</select>`+
      `<button type="button" class="key" data-action="loot-add" ${items.length?'':'disabled'}>+1</button></div></div>`
@@ -228,7 +269,7 @@ function connect({state,bridge,paint,persist,host,config,view}){
    if(!active)return
    const t=p.track,counts=p.lootScope==='total'?t.total:t.map
    const keys=[...new Set([...t.recent,...Object.keys(counts)])].filter(k=>counts[k]>0)
-   const names=keys.slice(0,5)
+   const names=keys.slice(0,2)
    const body=`<div class="loot-hd"><i></i>${p.lootScope==='total'?'SESSION':'MAP'} · SPOTTED <b>${total(counts)}</b></div>`+
      hudValue(t)+
      names.map(k=>`<div><span>${esc(k)}</span><b>${counts[k]}</b></div>`).join('')+
@@ -239,18 +280,18 @@ function connect({state,bridge,paint,persist,host,config,view}){
    const t=p.track,rates=market(config()),session=p.lootScope==='total',counts=session?t.total:t.map
    const names=Object.keys(t.total).filter(k=>t.total[k]>0).sort((a,b)=>(t.map[b]||0)-(t.map[a]||0)||t.total[b]-t.total[a])
    return (state.filterPending?notice('Loot filter updated · '+(state.filterKey?state.filterKey+' to reload':'/reloaditemfilter'),'warn'):'')+
-     `<div class="ce-label">Live exchange loot</div>`+
-     field('lootMode',[['map','Automatic · maps and encounters'],['game','While PoE 2 is in front'],['off','Off · stop screen reading']],p.lootMode)+
-     notice(status==='reading'?'Paused while Compass is open':states[status]||'Starting reader…','sea')+
-     `<div class="ce-label">On-screen totals</div>`+field('lootScope',[['map','Current map'],['total','Session']],p.lootScope)+
+     `<div class="ce-line"><b>Loot estimates</b><span class="sea">${esc(status==='reading'?'Paused in menu':states[status]||'Starting…')}</span></div>`+
      pricePanel(t,rates)+
-     notice('Spotted drops include items left behind. Hidden labels may be missed and revisiting a pile can count it twice. Profit stays separate.')+
+     view.section(state,'reader','Screen reading',p.lootMode==='off'?'Off':p.lootMode==='map'?'Maps only':'Game',
+       field('lootMode',[['map','Maps and encounters'],['game','While PoE 2 is in front'],['off','Off']],p.lootMode)+
+       '<div class="ce-label">On-screen totals</div>'+field('lootScope',[['map','Current map'],['total','Session']],p.lootScope)+
+       notice('Windows reads visible item labels locally. No screenshots are saved. Estimates include uncollected drops and can miss or double-count items. Hourly rates use active map time.'))+
      `<div class="ce-row">${btn('loot-clear',confirm?'Confirm reset':'Reset session',confirm?'warn':'')}${btn('loot-pause',p.lootMode==='off'?'Resume on maps':'Stop reading','accent')}</div>`+
-     picker(names)+
+     view.section(state,'correction','Add a missed item','Current map',state.expanded==='correction'?picker(names):'')+
      `<table><thead><tr><td>Item</td><td>Map</td><td>Session</td><td class="loot-div">${session?'Session':'Map'} div</td><td>Adjust</td></tr></thead><tbody>`+
      names.map(n=>`<tr><td>${esc(n)}</td><td>${t.map[n]||0}</td><td>${t.total[n]}</td>${valueCell(n,counts[n],rates)}<td class="loot-buttons">${btn('loot-sub-'+encodeURIComponent(n),'−')}${btn('loot-plus-'+encodeURIComponent(n),'+')}</td></tr>`).join('')+
      `<tr><td>Total spotted</td><td>${total(t.map)}</td><td>${total(t.total)}</td><td class="loot-div">${esc(div(estimate(counts,rates).value))}</td><td></td></tr></tbody></table>`+
-     notice('Windows reads the play area locally. Map mode uses zone messages to pause in town. No screenshots are saved.')
+     notice('Spotted drops include items left behind. Profit is tracked separately.')
  }
  function click(id){
    if(id==='loot-clear'){
@@ -307,9 +348,9 @@ function connect({state,bridge,paint,persist,host,config,view}){
  host.onEvent('MAIN->CLIENT::item-text',()=>{pauseClock();if(element)element.hidden=true})
  host.onEvent('MAIN->OVERLAY::focus-change',evt=>{if(!evt.game){pauseClock();if(element)element.hidden=true}})
  void tick()
- return {click,panel,changed,draw,filterPicker}
+ return {click,panel,changed,draw,filterPicker,filterChanged:()=>{filter.reset();updatePrices()}}
 }
-const api={initial,bump,observe,connect,bindPrices,received,market,estimate,div,stale,advance,hourly,elapsed,timingFor,choices}
+const api={initial,bump,observe,connect,bindPrices,received,market,estimate,div,stale,advance,hourly,elapsed,timingFor,choices,filterSync}
 if(typeof module!=='undefined')module.exports=api
 else root.CompassLoot=api
 })(globalThis)

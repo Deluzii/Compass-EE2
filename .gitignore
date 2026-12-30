@@ -50,6 +50,10 @@
 !/release-stream.cjs
 !/release-stream-test.cjs
 !/filter.cjs
+!/filter-test.cjs
+!/high-endgame.cjs
+!/high-endgame-test.cjs
+!/Compass High Endgame Local.filter
 !/passive.cjs
 !/sidebar.cjs
 !/tree-button.cjs

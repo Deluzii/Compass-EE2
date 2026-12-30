@@ -91,6 +91,11 @@ def runtime():
                     yield 'runtime/'+info.filename,upstream.read(info)
 
 def check_private(name,buf):
+    if name.lower().endswith('.filter'):
+        install.check(name=='Compass High Endgame Local.filter' and
+                      buf.startswith(b'# Compass High Endgame Local |') and
+                      b'[[Config' not in buf and b'### Filter Configuration' not in buf,
+                      'Unexpected filter or editor metadata')
     data=buf.lower().replace(b'/',b'\\')
     for token in [b':\\users\\',b'<pathofbuilding2>',b'poesessid=',b'bearer ',b'-----begin private key',b'github_pat_']:
         if token in data or token.decode().encode('utf-16le') in data:

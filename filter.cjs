@@ -2,7 +2,7 @@
 // Follow only the selected local filter. A switch establishes a new baseline.
 // The optional price updater can confirm which league a managed write was for.
 const fs=require('node:fs'),path=require('node:path')
-function create({local,documents,send,status=()=>{}}){
+function create({local,documents,send,status=()=>{},quiet=()=>false}){
  const folder=path.join(documents,'My Games','Path of Exile 2')
  const ini=path.join(folder,'poe2_production_Config.ini')
  const report=path.join(local,'PoE2-LootFilter','status.json')
@@ -38,6 +38,12 @@ function create({local,documents,send,status=()=>{}}){
    const next=selected()
    if((next?.file||'')!==target||(next?.league||'')!==league)return baseline(next)
    if(!next||next.stamp<=seen)return
+   if(quiet(target)){
+     seen=next.stamp
+     pending=0
+     publish()
+     return
+   }
    try{
      const m=JSON.parse(fs.readFileSync(report,'utf8'))
      if(Math.abs(Date.parse(m.filterWritten)-next.stamp)<=2&&

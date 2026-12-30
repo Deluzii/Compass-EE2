@@ -31,6 +31,7 @@ if(process.isMainFrame) {
      if(typeof fn==='function')ipcRenderer.on('compass:filter',(_event,result)=>fn(result))
    },
    marketReady:()=>call('marketReady'),
+   highEndgame:prices=>call('highEndgame',prices),
    save:state=>call('save',state),
    list:(player,build)=>call('list',{player,build}),
    spotted:mode=>call('spotted',mode),
