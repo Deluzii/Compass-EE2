@@ -41,12 +41,18 @@ starts off. Choose Compass High Endgame Local in the game's
 Options > Game > Item Filter and save. Your selection stays up to you.
 
 While EE2 is running, Compass uses its existing league prices. Priced
-currency stacks show at 1 chaos or more. This includes catalysts,
-splinters and Liquid Emotions. Omens are priced individually. Unpriced
+currency stacks show at 1 chaos or more. This includes catalysts and
+Liquid Emotions. Breach and Simulacrum Splinters always show, including
+singles. Omens are priced individually. Unpriced
 items, gear and uniques use the bundled rules from PoE2Filter.com.
 No browser or account login is needed. Match the EE2 and PoE 2 leagues.
 Setup shows the last price check. Missing or stale price data leaves
 the current file intact. The online subscription updates separately.
+
+Labels and built-in alerts use the default NeverSink 6 Uber Plus style.
+Compass controls which drops show. Splinter alerts change at 2, 4, 8 and
+20. No separate sound files or NeverSink subscription are needed.
+Style attribution and MIT license are included in uber-plus.cjs.
 
 Changes take effect the next time PoE 2 loads the filter. To refresh
 immediately use the reload icon or /reloaditemfilter in chat. You can

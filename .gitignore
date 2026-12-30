@@ -12,6 +12,7 @@
 !/share/build.py
 !/share/release.py
 !/share/upgrade_check.py
+!/share/uber_reference.py
 !/share/sign.cjs
 !/share/announce.cjs
 !/engine/
@@ -53,6 +54,9 @@
 !/filter-test.cjs
 !/high-endgame.cjs
 !/high-endgame-test.cjs
+!/uber-plus.cjs
+!/uber-plus.json
+!/uber-plus-test.cjs
 !/Compass High Endgame Local.filter
 !/passive.cjs
 !/sidebar.cjs

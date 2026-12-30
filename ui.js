@@ -24,7 +24,7 @@ function views(A,F){
  function localFilter(state){
    const p=state.prefs,s=state.localFilter||{}
    const toggle=`<label class="ce-preset"><span><strong>High Endgame Local</strong>
-     <small>T15+ maps · Tier 5 gear · 1 chaos per stack</small></span>
+     <small>T15+ · Tier 5 gear · 1c stacks · All splinters</small></span>
      <input type="checkbox" role="switch" data-setting="highEndgame" aria-label="Install and update Compass High Endgame Local" ${p.highEndgame?'checked':''}></label>`
    if(!p.highEndgame)return '<div class="ce-filter">'+toggle+'</div>'
    const errors={

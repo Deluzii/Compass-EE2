@@ -1,13 +1,15 @@
 'use strict'
 // This module owns only one fixed file in the user's PoE 2 documents folder.
-// All rules, item names, classes and styles come from the shipped filter.
+// Rules and names come from the shipped filter. Styling is applied separately.
 // The renderer supplies numerical prices, never paths, names or filter text.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
+const skin=require('./uber-plus.cjs')
 const FILE='Compass High Endgame Local.filter'
 const INSERT='# Automatic stack promotions end at 20.'
+const MARKET='# Compass market tiers | EE2 | minimum stack value 1 Chaos Orb'
 const digest=data=>crypto.createHash('sha256').update(data).digest('hex')
 const priority=['S','A','B','C','D','E','F']
-const protectedDrops=new Set(['Hinekora\'s Lock','Mirror of Kalandra','Mark of Silas'])
+const protectedDrops=new Set(['Hinekora\'s Lock','Mirror of Kalandra','Mark of Silas',...skin.splinters])
 const core=['Chaos Orb','Exalted Orb','Vaal Orb','Orb of Alchemy','Orb of Chance',"Armourer's Scrap"]
 const valid=n=>Number.isFinite(n)&&n>0&&n<=1e7
 
@@ -30,7 +32,28 @@ function template(text){
  const names=[...items.keys()].sort()
  if(priority.some(t=>!styles[t])||names.length<200||!core.every(k=>items.has(k))||
     !items.has('Divine Orb'))throw Error('Incomplete currency tier list')
- return {text,offset,styles,items,names}
+ const prefix=skin.paint(text.slice(0,offset))+skin.alwaysShow()
+ const suffix=skin.paint(text.slice(offset))
+ // Upgrade only a recognized, managed 1.33.0 file. A market refresh may be
+ // hours away, so preserve the exact prior cutoffs even without a quote feed.
+ function migrate(previous){
+   if(!previous.startsWith(text.slice(0,offset))||!previous.endsWith(text.slice(offset)))return null
+   const market=previous.slice(offset,previous.length-(text.length-offset))
+   if(!market)return prefix+suffix
+   if(!market.startsWith(MARKET+'\n'))return null
+   const blocks=market.trimEnd().split('\n\n').slice(1)
+   const kept=[]
+   for(const block of blocks){
+     const line=block.match(/^  BaseType == (.+)$/m)
+     if(!line||!/^(?:Show|Hide) # Compass [SABCDEF]\n/.test(block))return null
+     const rest=Array.from(line[1].matchAll(/"([^"]+)"/g))
+       .filter(m=>!skin.splinters.includes(m[1])).map(m=>m[0])
+     if(rest.length)kept.push(block.replace(line[0],'  BaseType == '+rest.join(' ')))
+   }
+   if(!kept.length)return null
+   return prefix+skin.paint([MARKET,...kept,''].join('\n\n'))+suffix
+ }
+ return {text:prefix+suffix,offset:prefix.length,styles,items,names,migrate}
 }
 
 // Prices are expressed in Divines by EE2. Rebuild only when a decision or
@@ -70,7 +93,7 @@ function generate(base,quotes){
    }
  }
  if(count<150)return null
- const rules=['# Compass market tiers | EE2 | minimum stack value 1 Chaos Orb','']
+ const rules=[MARKET,'']
  const ordered=[...groups.values()].sort((a,b)=>priority.indexOf(a.tier)-priority.indexOf(b.tier)||b.min-a.min)
  for(const {cls,tier,min,list} of ordered){
    for(let i=0;i<list.length;i+=16){
@@ -80,7 +103,7 @@ function generate(base,quotes){
      rules.push(...styles[tier],'')
    }
  }
- return {count,text:text.slice(0,offset)+rules.join('\n')+'\n'+text.slice(offset)}
+ return {count,text:text.slice(0,offset)+skin.paint(rules.join('\n')+'\n')+text.slice(offset)}
 }
 
 function atomic(file,data,prior){
@@ -135,6 +158,14 @@ function create({home,documents,now=Date.now}){
        atomic(target,base.text,null)
        meta={hash:digest(base.text)}
        atomic(record,JSON.stringify(meta))
+     }else if(!packet&&!old.includes(skin.marker)){
+       const upgraded=base.migrate(old.toString('utf8'))
+       if(upgraded){
+         atomic(backup,old)
+         atomic(target,upgraded,prior)
+         meta={...meta,hash:digest(upgraded)}
+         atomic(record,JSON.stringify(meta))
+       }
      }
      const current={...info,pricedFor:meta.league,count:meta.count,checked:meta.checked}
      if(!packet)return {...current,phase:meta.league&&meta.league!==league?'mismatch':'waiting'}
