@@ -42,9 +42,27 @@ for(const [style,commands] of Object.entries(palette)){
 const sample=(chaos,ex)=>base.names.map(n=>({'Divine Orb':1,'Chaos Orb':chaos,'Exalted Orb':ex}[n]||0.1))
 const first=high.generate(base,sample(.02,.0005)),second=high.generate(base,sample(.01,.0005))
 assert(!base.names.some(s=>skin.splinters.includes(s)))
+// Reconstruct both previous layouts with the original late Show. The early
+// exclusion must win even if an item matches the catch-all for identified items.
+const oldGem='Show # E-Tier Uncut Support Gems (currency)\n  Class == "Uncut Support Gems"\n  BaseType == "Uncut Support Gem (Level 5)"'
+function priorGemRule(text,styled=true){
+ const late='Hide # F-Tier Uncut Skill Gems (currency)'
+ return text.replace(/^Hide # Compass Tier 5 Uncut Support Gem\n(?:  .+\n)+\n/m,'')
+   .replace(late,(styled?skin.paint(oldGem):oldGem)+'\n\n'+late)
+}
+assert.equal(base.migrate(priorGemRule(source,false)),base.text)
 for(const text of [base.text,first.text,second.text]){
  assert(Buffer.byteLength(text)<512000)
  const list=rules(text)
+ const gem=list.filter(b=>types(b).includes('Uncut Support Gem (Level 5)'))
+ assert.deepEqual(gem,[list[0]])
+ assert.equal(label(gem[0]),'Hide # Compass Tier 5 Uncut Support Gem')
+ assert.deepEqual(fields(gem[0]),['Class == "Uncut Support Gems"','BaseType == "Uncut Support Gem (Level 5)"'])
+ assert.deepEqual(effect(gem[0]),['SetFontSize 18','DisableDropSound True'])
+ assert.equal(base.migrate(priorGemRule(text)),text)
+ assert(list.some(b=>b.startsWith('Show')&&b.includes('GemLevel >= 20')&&
+   types(b).includes('Uncut Skill Gem')&&types(b).includes('Uncut Spirit Gem')))
+ assert(list.some(b=>b.startsWith('Show')&&b.includes('Class == "Support Gems"')))
  for(const name of skin.splinters){
    assert(!list.some(b=>b.startsWith('Hide')&&types(b).includes(name)))
    for(const qty of [1,2,3,4,5,7,8,9,19,20,21,300]){
@@ -104,6 +122,13 @@ try{
  assert.equal(fs.readFileSync(file,'utf8'),upgraded)
  assert.equal(service.check({time:190,realm:'pc-ggg',league:'Example',quotes:sample(.02,.0005)}).phase,'ready')
  assert.equal(fs.readFileSync(file,'utf8'),first.text)
+ const v1331=priorGemRule(first.text)
+ fs.writeFileSync(file,v1331)
+ fs.writeFileSync(meta,JSON.stringify({checked:190,hash:hash(v1331),league:'Example',count:first.count}))
+ assert.equal(service.check().checked,190)
+ assert.equal(fs.readFileSync(file,'utf8'),first.text)
+ assert.equal(fs.readFileSync(path.join(home,'high-endgame.previous.filter'),'utf8'),v1331)
+ assert.equal(JSON.parse(fs.readFileSync(meta)).hash,hash(first.text))
  fs.writeFileSync(file,legacy+'# user edit')
  assert.equal(service.check().phase,'conflict')
  assert.equal(fs.readFileSync(file,'utf8'),legacy+'# user edit')

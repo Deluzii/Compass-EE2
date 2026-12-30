@@ -35,7 +35,8 @@ Playing without a build
 High Endgame local filter
 
 This optional filter is for T15+ trade maps. It hides most unidentified
-gear below Tier 5 and ordinary Waystones below T15. Leave it off for
+gear below Tier 5, ordinary Waystones below T15 and Tier 5 Uncut
+Support Gems. Level 20 uncut skill and spirit gems still show. Leave it off for
 leveling. Turn on High Endgame Local in Compass > Setup. The switch
 starts off. Choose Compass High Endgame Local in the game's
 Options > Game > Item Filter and save. Your selection stays up to you.

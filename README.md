@@ -27,7 +27,7 @@ Tested with English EE2 1.0.104 and Path of Building Community (PoE2) 0.28.1 on 
 
 ## High Endgame local filter
 
-For **T15+ trade maps** only. This strict preset hides ordinary Waystones below T15 and most unidentified equipment below Tier 5. It highlights boss access items, tablets, Logbooks, high-level trials and top uncut gems across all classes.
+For **T15+ trade maps** only. This strict preset hides ordinary Waystones below T15, most unidentified equipment below Tier 5 and Tier 5 Uncut Support Gems. It highlights boss access items, tablets, Logbooks, high-level trials and level 20 uncut skill and spirit gems.
 
 1. In **Compass → Setup**, turn on **High Endgame Local**. It starts off for new and existing players.
 2. In PoE 2, choose **Options → Game → Item Filter → Compass High Endgame Local** once. If the list is stale, check again at the next login.

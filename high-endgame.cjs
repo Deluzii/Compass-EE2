@@ -7,6 +7,8 @@ const skin=require('./uber-plus.cjs')
 const FILE='Compass High Endgame Local.filter'
 const INSERT='# Automatic stack promotions end at 20.'
 const MARKET='# Compass market tiers | EE2 | minimum stack value 1 Chaos Orb'
+const HIDE_SUPPORT='Hide # Compass Tier 5 Uncut Support Gem'
+const OLD_SUPPORT=/^Show # E-Tier Uncut Support Gems \(currency\)\n  Class == "Uncut Support Gems"\n  BaseType == "Uncut Support Gem \(Level 5\)"\n(?:  (?:Set|Play|Minimap)[^\n]*\n)*\n/m
 const digest=data=>crypto.createHash('sha256').update(data).digest('hex')
 const priority=['S','A','B','C','D','E','F']
 const protectedDrops=new Set(['Hinekora\'s Lock','Mirror of Kalandra','Mark of Silas',...skin.splinters])
@@ -34,9 +36,16 @@ function template(text){
     !items.has('Divine Orb'))throw Error('Incomplete currency tier list')
  const prefix=skin.paint(text.slice(0,offset))+skin.alwaysShow()
  const suffix=skin.paint(text.slice(offset))
- // Upgrade only a recognized, managed 1.33.0 file. A market refresh may be
- // hours away, so preserve the exact prior cutoffs even without a quote feed.
+ // Preserve the exact market blocks on a managed 1.33.1 upgrade, including
+ // when no new prices are available. 1.33.0 also needs the styling migration.
  function migrate(previous){
+   if(OLD_SUPPORT.test(previous)){
+     const start=text.indexOf(HIDE_SUPPORT)
+     const end=text.indexOf('\n\n',start)
+     if(start<0||end<0||!previous.startsWith(text.slice(0,start)))return null
+     previous=text.slice(0,end+2)+previous.slice(start).replace(OLD_SUPPORT,'')
+     if(previous.startsWith(prefix)&&previous.endsWith(suffix))return previous
+   }
    if(!previous.startsWith(text.slice(0,offset))||!previous.endsWith(text.slice(offset)))return null
    const market=previous.slice(offset,previous.length-(text.length-offset))
    if(!market)return prefix+suffix
@@ -158,7 +167,7 @@ function create({home,documents,now=Date.now}){
        atomic(target,base.text,null)
        meta={hash:digest(base.text)}
        atomic(record,JSON.stringify(meta))
-     }else if(!packet&&!old.includes(skin.marker)){
+     }else if(!packet&&(!old.includes(HIDE_SUPPORT)||!old.includes(skin.marker))){
        const upgraded=base.migrate(old.toString('utf8'))
        if(upgraded){
          atomic(backup,old)

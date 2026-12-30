@@ -43,10 +43,9 @@ def publish():
 Extract the ZIP, quit EE2 from its tray icon, run **Install.cmd** and reopen EE2.
 Open **Shift + Space → Compass → Setup**. Path of Building 2 is optional.
 
-**High Endgame Local** now uses [NeverSink 6 Uber Plus](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2)
-colors, font sizes, sounds, beams and icons. **Breach and Simulacrum Splinters
-always show**, from singles up. Other Compass filtering rules and automatic
-pricing stay in place. No separate sound files are needed.
+**High Endgame Local** now hides Tier 5 Uncut Support Gems and silences their
+drop alert. Other gem rules, automatic pricing and Uber Plus styling stay the
+same. **Breach and Simulacrum Splinters always show**, including singles.
 
 **The filter stays opt-in.** To use it for T15+ trade maps, turn
 it on in **Compass → Setup** and select **Compass High Endgame Local** once in

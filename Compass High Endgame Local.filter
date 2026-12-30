@@ -17,6 +17,12 @@
 # Use the tiers below for map access and equipment. The market tiers that follow
 # handle currency, catalysts, splinters, Liquid Emotions and regular uniques.
 
+Hide # Compass Tier 5 Uncut Support Gem
+  Class == "Uncut Support Gems"
+  BaseType == "Uncut Support Gem (Level 5)"
+  SetFontSize 18
+  DisableDropSound True
+
 # Boss access, invitations and completed keys
 Show
     Class == "Pinnacle Keys" "Map Fragments" "Breachstones"
@@ -2204,10 +2210,6 @@ Show # D-Tier Uncut Spirit Gems (currency)
 Show # E-Tier Uncut Spirit Gems (currency)
   Class == "Uncut Spirit Gems"
   BaseType == "Uncut Spirit Gem (Level 19)" "Uncut Spirit Gem (Level 4)"
-
-Show # E-Tier Uncut Support Gems (currency)
-  Class == "Uncut Support Gems"
-  BaseType == "Uncut Support Gem (Level 5)"
 
 Hide # F-Tier Uncut Skill Gems (currency)
   Class == "Uncut Skill Gems"

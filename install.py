@@ -19,7 +19,7 @@ LOCAL = Path(os.environ['LOCALAPPDATA'])
 HOME = LOCAL/'Compass-EE2'
 APP = LOCAL/'Programs'/'Exiled Exchange 2'
 LIVE = APP/'resources'/'app.asar'
-VERSION = '1.33.1'
+VERSION = '1.33.2'
 MARK = 'compass/install.json'
 ASSETS = ['preload.cjs','main.cjs','advisor.js','loot.js','guide.js','ui.js','ui.css','guide.css','data.js',
           'passive.cjs','passive.js','passive.css','campaign.js','route.js','tree-view.cjs','sidebar.cjs',
